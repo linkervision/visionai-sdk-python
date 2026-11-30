@@ -324,9 +324,11 @@ except VisionaiSDKError as e:
   - `JwksDiscoveryError`: OIDC discovery failures
 
 Every HTTP error (`ClientError`, `ServerError` and their subclasses) carries
-`status_code`, `code` and `body`. `code` is the error code in the response body, `None`
-when there is none; `body` is the whole JSON body. Branch on `code`, not on the message
-text:
+`status_code`, `code` and `body`; `body` is the whole JSON body. `code` is set for two
+bodies only: a VS chat result (its `error`) and the relay's own errors (their `code`).
+It is `None` for every other body, including the ones that list their errors under
+`errors` (VS's `invalid_credentials` or `workspace_mismatch`, Platform's errors): read
+`body` there. Where `code` is set, branch on it, not on the message text:
 
 ```python
 try:
