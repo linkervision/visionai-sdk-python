@@ -102,8 +102,9 @@ def raise_for_status(response: httpx.Response) -> httpx.Response:
         code = None
         if isinstance(body, dict):
             detail: str = body.get("detail") or body.get("message") or str(e)
-            # VS puts the error code in `error`, the relay in `code`.
-            # TODO: read one field once the services agree on a name.
+            # A VS chat result puts the error code in `error`, the relay in `code`.
+            # An `errors` list (VS's exceptions, Platform) is not read.
+            # TODO: read one shape once the services agree on an error body.
             code = next(
                 (v for k in ("error", "code") if isinstance(v := body.get(k), str)),
                 None,
