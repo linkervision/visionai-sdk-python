@@ -29,3 +29,10 @@ ERROR_TIMEOUT_RESPONSE = {
     "status": "timeout",
     "error": "request timed out",
 }
+# VS answers 400 with this when the model's output is not the JSON the request asked for.
+ERROR_POSTPROCESS_RESPONSE = {
+    "chat_id": "id-001",
+    "status": "failed",
+    "error": "postprocess_error",
+    "message": "Yes",
+}

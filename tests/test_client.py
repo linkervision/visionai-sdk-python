@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from tests.constants import (
     AUTH_URL,
     ERROR_FAILED_RESPONSE,
+    ERROR_POSTPROCESS_RESPONSE,
     ERROR_TIMEOUT_RESPONSE,
     NORMAL_COMPLETED_RESPONSE,
     NORMAL_PENDING_RESPONSE,
@@ -21,6 +22,7 @@ from visionai_sdk_python.client import Client
 from visionai_sdk_python.exceptions import (
     APIError,
     AuthenticationError,
+    ClientError,
     JwksDiscoveryError,
     NetworkError,
     ServerError,
@@ -446,9 +448,11 @@ def test_client_close_idempotent(success_transport: httpx.MockTransport) -> None
 # --- chat / get_chat shared fixtures & helpers ---
 
 
-def _make_vlm_client(response_body: dict) -> Client:
+def _make_vlm_client(response_body: dict, status_code: int = 200) -> Client:
     """Return a Client whose transport always returns response_body and that is authenticated."""
-    transport = httpx.MockTransport(lambda _: httpx.Response(200, json=response_body))
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(status_code, json=response_body)
+    )
     c = Client(auth_url=AUTH_URL, vlm_url=VLM_URL)
     c._client = httpx.Client(transport=transport)
     # Simulate authenticated state with a valid token
@@ -577,6 +581,17 @@ def test_chat_returns_error_model_for_error_statuses(
     # Assert
     assert isinstance(result, ResponseErrorModel)
     assert result.status == expected_status
+
+
+def test_chat_raises_with_the_error_code_when_vs_answers_400() -> None:
+    # Arrange
+    c = _make_vlm_client(ERROR_POSTPROCESS_RESPONSE, status_code=400)
+
+    # Act & Assert
+    with pytest.raises(ClientError) as exc_info:
+        c.vlm.chat(VALID_NIM_PAYLOAD)
+    assert exc_info.value.code == "postprocess_error"
+    assert exc_info.value.body == ERROR_POSTPROCESS_RESPONSE
 
 
 # --- get_chat ---
