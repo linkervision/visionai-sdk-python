@@ -323,6 +323,25 @@ except VisionaiSDKError as e:
   - `NetworkError`: Connection/timeout errors
   - `JwksDiscoveryError`: OIDC discovery failures
 
+Every HTTP error (`ClientError`, `ServerError` and their subclasses) carries
+`status_code`, `code` and `body`; `body` is the whole JSON body. `code` is set for two
+bodies only: a VS chat result (its `error`) and the relay's own errors (their `code`).
+It is `None` for every other body, including the ones that list their errors under
+`errors` (VS's `invalid_credentials` or `workspace_mismatch`, Platform's errors): read
+`body` there. Where `code` is set, branch on it, not on the message text:
+
+```python
+try:
+    result = client.vlm.chat(request)
+except ClientError as e:
+    # [400 Bad Request] postprocess_error (message='Yes')
+    if e.code == "postprocess_error":
+        raw_output = e.body["message"]
+```
+
+VS answers a failed chat with 200 and `status: "failed"` (read `result.error`), except
+`postprocess_error` (400) and a timeout (408), which raise `ClientError`.
+
 ## Context Manager Usage
 
 Recommended for automatic resource cleanup:
